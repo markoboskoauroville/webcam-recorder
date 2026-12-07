@@ -274,3 +274,24 @@
     (VMIC's arrival envelope, 10 s windows; the stamps themselves show none, LESSONS 49). VMIC follows it by single
     sample drops/repeats. Its IO proc costs 2 µs a cycle (max ≈ 10 µs at 256 frames); app CPU 38-39 % with or without
     VMIC, coreaudiod +1-2 %. A 96 kHz input is averaged in pairs into the 48 kHz Feed (v35).
+68. **An INSERT needs two loopback paths besides Zoom's (v40, 25.11.2026).** Marko: "Insert via BlackHole is a universal
+    route. I can plug in any application." The other app (PatchWork standalone, Ableton Live, ...) has ONE input and ONE
+    output device. SEND = BlackHole 2ch works (PatchWork's input already is BlackHole 2ch). RETURN cannot also be BlackHole
+    2ch: the other app's output would sum into its own input (a feedback loop), so the app refuses SEND = RETURN. The
+    devices on this Mac, measured with avsync.coreaudio_devices (latency frames device/safety/stream): NDI Audio is input
+    only (0/0/0); ZoomAudioDevice output 1536/0/0 frames and owned by Zoom; Iriun input only; making the hidden Feed visible
+    (route b) would let the other app write Zoom's sound directly, but then the app could neither hold the sound nor
+    measure or record it, and two writers would share one ring. Chosen: a second bundle of the same driver source,
+    "Mantra Insert.driver" (MANTRA_VIRTUALCAM_DRIVER v3): a visible OUTPUT "Mantra Insert Return" for the other app and its
+    hidden INPUT twin "Mantra Insert Return In" for the recorder, host-clock exact like the VirtualCam pair. It needs
+    Marko's install (his admin password).
+69. **The insert delay is learned only by measurement.** MEASURE DELAY plays 5 bursts (0.2 s log chirp 100 Hz-8 kHz,
+    a click, or a 0.2 s noise burst; -24 dBFS default) out of SEND exactly on the host clock and finds them in the RETURN
+    ring by cross-correlation (vDSP_conv, |peak| with parabolic sub-sample, normalised confidence, polarity). Stored per
+    microphone only when clean: no return (< -90 dBFS) → "no signal came back"; confidence < 0.3 → "the processor changes
+    the signal too much: try another test signal"; spread > 1 ms → "not steady: measure again". Zoom hears the dry sound
+    while it measures. Host buffering, plug-in latency and a DAW's own PDC all land inside the one number.
+70. **Never two builds of one number in the queue, and look at origin before a version bump.** On 25.11.2026 GitHub's
+    macOS queue held runs for 40+ minutes; another worker released v39 (the Sony overlay) on top of v37 while v38 (VMIC
+    timeline restart + INSERT) waited. v38 was cancelled unreleased and the work rebased as v40. Before choosing N:
+    `git fetch` and `gh release list`.

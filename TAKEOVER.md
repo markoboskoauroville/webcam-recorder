@@ -1,5 +1,25 @@
 # TAKEOVER: Webcam Recorder (Mantra)
 
+**State 25.11.2026 (evening): v40 = INSERT per microphone with measured delay compensation (+ the VMIC timeline restart
+that was v38, never released).** v39 (another worker) = the Sony overlay. Marko: "some kind of insert system so it can
+send to BlackHole the sound and receive it from the BlackHole ... plugin compensation delay" / "A mic setting" / "Insert via
+BlackHole is a universal route. I can plug in any application."
+- **Where:** GAIN box of the microphone (gear beside the sound menu): INSERT ON/OFF, MEASURE DELAY, SEND, RETURN (any Core
+  Audio devices; the VirtualCam pair never), insert latency in ms/frames/samples with spread and confidence, MANUAL ms,
+  notes (bypass reason, warnings), one help line. "INS" beside the gear (green active, orange bypassed). Keys per mic UID:
+  insert.on/send/return/manualMs/measured.<uid>.
+- **How:** app/Insert.swift. SEND = output IO proc reading the mic ring at H − Dsend (VMIC's Lapp + 6 ms); RETURN = input
+  IO proc into a host-time ring; the Feed (VMIC) plays the return ring at H − (LappRet + audio_hold). Composite: L = Dsend +
+  R, Lapp → LappRet (LESSONS 63/68/69). Safe bypass to dry: no return 0.3 s, digital silence 1.5 s while sending, not yet
+  measured, measuring. Takes stay DRY with an insert (next step: the processed sound into the take).
+- **Return device:** "Mantra Insert Return" (other app's output) / hidden "Mantra Insert Return In" (the app reads) =
+  MANTRA_VIRTUALCAM_DRIVER v3 (built on GitHub; NOT installed: Marko runs ./MantraVirtualCam/install.sh from the v3 zip,
+  one Core Audio restart, both drivers). Other app: input = BlackHole 2ch, output = Mantra Insert Return, monitoring on.
+- **API:** GET /insert/status (state off|active|bypassed|measuring|problem, devices, composite), POST /insert {on, send,
+  return, manualMs|null, uid?, testDelaySamples, allowSameDevice}, POST /insert/measure {signal chirp|click|noise, levelDB,
+  repeats}.
+
+
 **State 25.11.2026: v34 = VMIC (the live sound into the Mantra VirtualCam microphone) + the composite delay; v35 = a
 steady picture path for it; v36 = VMIC never holds the capture queue on Core Audio + SYNC in ms/frames/samples with
 presets; v37 = two SYNC fixes.** Marko 25.11.2026: "Please ignore this rule with Zoom call forever." (no waiting for calls) Marko (momentaryupdates.md): "how to
@@ -197,7 +217,7 @@ to the camera and remotely control it." (word for word in momentaryupdates.md). 
   shutter, REC, READ SLOTS): it needs Imaging Edge Remote closed (TAKE CONTROL), which is Marko's decision. The Wi-Fi road
   needs MENU → Network → Cnct./Remote Sht. → Remote Shoot Function → Remote Shooting: On with the cable out or Remote closed
   (whether the body opens 15740 then is not yet seen).
-- **Updater (v23).** Updater.swift (kits/mac-updater), checkAtStart at launch, repo web-cam-viewer.
+- **Updater (v23).** Updater.swift (kits/mac-updater), checkAtStart at launch, repo webcam-recorder.
 - **Old take repair (not run):** `ffmpeg -i in.mkv -i in.mkv -map 0:v -map 1:a -c copy -disposition:v:0 default
   -disposition:a:0 default in_fixed.mkv` (LESSONS 32; a plain -c copy keeps the lag).
 
